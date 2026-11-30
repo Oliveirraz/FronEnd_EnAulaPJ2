@@ -16,11 +16,11 @@ const ABAS = [
   { para: 'dados', texto: 'Dados' },
   { para: 'materias', texto: 'Matérias' },
   { para: 'aulas', texto: 'Aulas' },
+  { para: 'historico', texto: 'Histórico' },
   { para: 'materiais', texto: 'Materiais' },
   { para: 'matriculas', texto: 'Matrículas' },
   { para: 'seguranca', texto: 'Segurança' },
 ]
-
 const ROTULO_DO_TIPO = { PROFESSOR: 'Professor', ALUNO: 'Aluno' }
 
 export default function LayoutPerfil() {

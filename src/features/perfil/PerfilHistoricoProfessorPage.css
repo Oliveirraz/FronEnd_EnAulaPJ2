@@ -1,0 +1,236 @@
+
+.historico-professor {
+  width: 100%;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.historico-professor__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.historico-professor__cabecalho h1 {
+  margin: 0 0 .45rem;
+}
+
+.historico-professor__cabecalho p {
+  margin: 0;
+  color: var(--cor-tinta-suave);
+}
+
+.historico-professor__cabecalho button {
+  width: auto;
+}
+
+.historico-professor__resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.historico-professor__resumo article {
+  padding: 1.2rem;
+  border: var(--borda);
+  border-radius: .85rem;
+  background: var(--cor-superficie);
+  display: grid;
+  gap: .4rem;
+}
+
+.historico-professor__resumo span {
+  color: var(--cor-tinta-suave);
+  font-size: .9rem;
+}
+
+.historico-professor__resumo strong {
+  font-size: 1.5rem;
+}
+
+.historico-professor__pesquisa {
+  min-height: 2.9rem;
+  padding: 0 .9rem;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  border: var(--borda);
+  border-radius: .7rem;
+  background: var(--cor-superficie);
+}
+
+.historico-professor__pesquisa input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.historico-professor__lista {
+  display: grid;
+  gap: .9rem;
+}
+
+.historico-professor__item {
+  border: var(--borda);
+  border-radius: .85rem;
+  background: var(--cor-superficie);
+  overflow: hidden;
+}
+
+.historico-professor__principal {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem;
+}
+
+.historico-professor__icone {
+  width: 2.8rem;
+  height: 2.8rem;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: .75rem;
+  background: var(--cor-fundo);
+}
+
+.historico-professor__informacoes {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: .5rem;
+}
+
+.historico-professor__informacoes h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.historico-professor__metadados {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: var(--cor-tinta-suave);
+  font-size: .88rem;
+}
+
+.historico-professor__metadados span {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+
+.historico-professor__status {
+  width: fit-content;
+  padding: .3rem .6rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 700;
+  color: #16803c;
+  background: var(--cor-fundo);
+}
+
+.historico-professor__detalhes {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .5rem;
+  border-radius: .5rem;
+}
+
+.historico-professor__detalhes:hover {
+  background: var(--cor-fundo);
+}
+
+.historico-professor__detalhe {
+  border-top: var(--borda);
+  padding: 1rem 1.2rem;
+  display: grid;
+  gap: .9rem;
+}
+
+.historico-professor__detalhe > div {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+}
+
+.historico-professor__detalhe > div > span {
+  display: grid;
+  gap: .2rem;
+}
+
+.historico-professor__detalhe strong {
+  font-size: .85rem;
+}
+
+.historico-professor__detalhe button {
+  width: fit-content;
+}
+
+.historico-professor__observacao {
+  margin: 0;
+  font-size: .88rem;
+  color: var(--cor-tinta-suave);
+}
+
+.historico-professor__vazio,
+.historico-professor__estado {
+  min-height: 12rem;
+  border: var(--borda);
+  border-radius: .85rem;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .7rem;
+  text-align: center;
+  padding: 2rem;
+  color: var(--cor-tinta-suave);
+}
+
+.historico-professor__vazio h2 {
+  margin: 0;
+  color: inherit;
+}
+
+.historico-professor__vazio p {
+  margin: 0;
+  max-width: 30rem;
+}
+
+.historico-professor__rodape {
+  color: var(--cor-tinta-suave);
+  font-size: .85rem;
+}
+
+.historico-professor__erro {
+  display: grid;
+}
+
+@media (max-width: 720px) {
+  .historico-professor__resumo {
+    grid-template-columns: 1fr;
+  }
+
+  .historico-professor__principal {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .historico-professor__informacoes {
+    flex-basis: calc(100% - 4rem);
+  }
+
+  .historico-professor__detalhes {
+    margin-left: auto;
+  }
+}

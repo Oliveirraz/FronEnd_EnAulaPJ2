@@ -1,6 +1,4 @@
 
-// src/App.jsx
-
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import BuscaAulasPage from './features/busca/BuscaAulasPage.jsx'
@@ -18,6 +16,12 @@ import PerfilMateriasPage from './features/perfil/PerfilMateriasPage.jsx'
 import PerfilSegurancaPage from './features/perfil/PerfilSegurancaPage.jsx'
 import PerfilMateriaisPage from './features/perfil/PerfilMateriaisPage.jsx'
 import PerfilMatriculasPage from './features/perfil/PerfilMatriculasPage.jsx'
+
+// HU12 - Histórico de aulas ministradas (Professor)
+import PerfilHistoricoProfessorPage from './features/perfil/PerfilHistoricoProfessorPage.jsx'
+
+// HU23 - Histórico de aulas assistidas (Aluno)
+import PerfilHistoricoAlunoPage from './features/perfil/PerfilHistoricoAlunoPage.jsx'
 
 import PerfilMateriaisAlunoPage from './features/perfil/PerfilMateriaisAlunoPage.jsx'
 import PerfilAlunoDadosPage from './features/perfil/PerfilAlunoDadosPage.jsx'
@@ -58,9 +62,15 @@ export default function App() {
 
           <Route path="aulas" element={<PerfilAulasPage />} />
 
+          {/* HU12 - Histórico de aulas ministradas */}
+          <Route
+            path="historico"
+            element={<PerfilHistoricoProfessorPage />}
+          />
+
           <Route path="materiais" element={<PerfilMateriaisPage />} />
 
-          {/* CORREÇÃO: Rota de gerenciamento de matrículas */}
+          {/* Gerenciamento de matrículas do professor */}
           <Route
             path="matriculas"
             element={<PerfilMatriculasPage />}
@@ -92,6 +102,12 @@ export default function App() {
             element={<div>Aulas do aluno</div>}
           />
 
+          {/* HU23 - Histórico de aulas assistidas */}
+          <Route
+            path="historico"
+            element={<PerfilHistoricoAlunoPage />}
+          />
+
           <Route
             path="materiais"
             element={<PerfilMateriaisAlunoPage />}
@@ -101,12 +117,11 @@ export default function App() {
             path="seguranca"
             element={<PerfilSegurancaAlunoPage />}
           />
-          
+
           <Route
             path="matriculas"
             element={<PerfilMatriculasAlunoPage />}
           />
-
         </Route>
 
         {/* Redirecionamento de endereço antigo */}

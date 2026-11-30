@@ -1,3 +1,4 @@
+
 /* src/components/ui/NavegacaoAbas.css */
 
 .abas {
@@ -26,7 +27,7 @@
   color: #3159b8;
 }
 
-/* Aba atual: texto escuro e sublinhado índigo */
+/* Aba selecionada */
 .abas__link[aria-current='page'] {
   color: var(--cor-tinta);
   color: #203d7a;
@@ -37,17 +38,49 @@
   background-size: 100% 3px;
 }
 
+/* Navegação específica do aluno */
+.abas--aluno {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px 14px;
+  overflow-x: visible;
+  overflow-y: visible;
+  width: 100%;
+}
+
+.abas--aluno .abas__link {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 3px;
+  white-space: normal;
+  margin-bottom: 0;
+}
+
+/* Navegação padrão */
 @media (min-width: 600px) {
-  .abas {
+  .abas:not(.abas--aluno) {
     gap: var(--espaco-4);
   }
 
-  .abas__link {
+  .abas:not(.abas--aluno) .abas__link {
     padding: 0 var(--espaco-1);
   }
 }
 
-/* O foco fica dentro para não ser cortado pela rolagem horizontal */
+/* Foco acessível */
 .abas__link:focus-visible {
-  outline-offset: -3px;
+  outline: 2px solid #7655c8;
+  outline-offset: 2px;
+}
+
+/* Ajustes em telas muito pequenas */
+@media (max-width: 400px) {
+  .abas--aluno {
+    gap: 4px 8px;
+  }
+
+  .abas--aluno .abas__link {
+    font-size: 0.875rem;
+  }
 }

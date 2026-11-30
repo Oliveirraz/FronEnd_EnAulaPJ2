@@ -595,3 +595,51 @@ export function listarMatriculasAula(aulaId) {
     `/api/aulas/${encodeURIComponent(aulaId)}/matriculas`
   )
 }
+
+
+
+/* =====================================================
+   HU23 - HISTÓRICO DE AULAS ASSISTIDAS (ALUNO)
+===================================================== */
+
+export function consultarHistoricoAulasAluno() {
+  return requisicaoAutenticada('/api/alunos/meu-historico')
+}
+
+/* =====================================================
+   DOWNLOAD AUTENTICADO DE GRAVAÇÃO
+===================================================== */
+
+export async function baixarGravacaoAula(aulaId) {
+  const token = lerSessao()?.token
+
+  const resposta = await fetch(
+    `${API_URL}/api/aulas/${aulaId}/gravacao`,
+    {
+      headers: {
+        ...(token
+          ? { Authorization: `Bearer ${token}` }
+          : {}),
+      },
+    }
+  )
+
+  if (!resposta.ok) {
+    throw new ApiError(
+      resposta.status,
+      await lerMensagemDoServidor(resposta)
+    )
+  }
+
+  const arquivo = await resposta.blob()
+  const url = URL.createObjectURL(arquivo)
+
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `gravacao-aula-${aulaId}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

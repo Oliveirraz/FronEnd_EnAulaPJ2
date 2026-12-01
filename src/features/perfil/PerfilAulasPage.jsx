@@ -18,6 +18,8 @@ import Button from '../../components/ui/Button.jsx'
 import CartaoSecao from '../../components/ui/CartaoSecao.jsx'
 import Input from '../../components/ui/Input.jsx'
 import Select from '../../components/ui/Select.jsx'
+import AcoesAulaProfessor from './AcoesAulaProfessor.jsx'
+
 import {
   cadastrarAula,
   listarAulas,
@@ -25,6 +27,7 @@ import {
   atualizarAula,
   excluirAula,
 } from '../../services/api.js'
+
 import { formatarMoeda } from '../../utils/formatadores.js'
 import LocalizacaoProfessor from './LocalizacaoProfessor.jsx'
 
@@ -145,6 +148,7 @@ export default function PerfilAulasPage() {
     const formato = evento.target.value
 
     setValue('formato', formato, { shouldValidate: true })
+
     setValue('quantidadeParticipantes', formato === 'GRUPO' ? '2' : '1', {
       shouldValidate: true,
     })
@@ -510,7 +514,9 @@ export default function PerfilAulasPage() {
                   carregando={isSubmitting}
                   disabled={carregandoDados || materias.length === 0}
                 >
-                  {aulaEmEdicao ? 'Salvar alterações' : 'Confirmar criação da aula'}
+                  {aulaEmEdicao
+                    ? 'Salvar alterações'
+                    : 'Confirmar criação da aula'}
                 </Button>
 
                 {aulaEmEdicao && (
@@ -628,7 +634,7 @@ export default function PerfilAulasPage() {
                 <span>Formato</span>
                 <select
                   value={filtroFormato}
-                  onChange={(evento) => setFiltroFormato(evento.target.value)}
+                  onChange={(evento) => setFiltroFormato(event.target.value)}
                 >
                   <option value="">Todos</option>
                   <option value="INDIVIDUAL">Individual</option>
@@ -660,6 +666,7 @@ export default function PerfilAulasPage() {
                     ? 'Você ainda não criou nenhuma aula.'
                     : 'Nenhuma aula encontrada com esses filtros.'}
                 </p>
+
                 {existemFiltrosAtivos && (
                   <button
                     type="button"
@@ -729,6 +736,12 @@ export default function PerfilAulasPage() {
                         {formatarMoeda(aula.valorAula)} por hora-aula
                       </p>
 
+                      {/* HU14, HU15 e HU16 - Início da aula e gravação */}
+                      <AcoesAulaProfessor
+                        aula={aula}
+                        onAtualizar={carregarDados}
+                      />
+
                       <div className="perfil-aulas__acoes-item">
                         <button
                           type="button"
@@ -747,7 +760,9 @@ export default function PerfilAulasPage() {
                           disabled={excluindoId === aula.id}
                         >
                           <IconTrash size="1rem" />
-                          {excluindoId === aula.id ? 'Excluindo...' : 'Excluir'}
+                          {excluindoId === aula.id
+                            ? 'Excluindo...'
+                            : 'Excluir'}
                         </button>
                       </div>
                     </li>
@@ -776,7 +791,7 @@ export default function PerfilAulasPage() {
                       type="button"
                       aria-label="Próxima página"
                       disabled={paginaAtual === totalPaginas}
-                      onClick={() => setPaginaAtual((pagina) => pagina + 1)}
+                     onClick={() => setPaginaAtual((pagina) => pagina + 1)}
                     >
                       <IconChevronRight size="1.1rem" />
                     </button>

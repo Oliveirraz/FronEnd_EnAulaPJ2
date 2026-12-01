@@ -1,0 +1,67 @@
+
+.acoes-aula-professor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e8e5f0;
+}
+
+.acoes-aula-professor__sala {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.acoes-aula-professor__gravacao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.acoes-aula-professor__rotulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #35246e;
+}
+
+.acoes-aula-professor__gravacao input[type="file"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid #d8d2e8;
+  border-radius: 8px;
+  background: #faf9fd;
+  font-size: 0.875rem;
+}
+
+.acoes-aula-professor__arquivo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eef8f1;
+  color: #267445;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.acoes-aula-professor__gravacao small {
+  color: #6e6682;
+  line-height: 1.5;
+}
+
+.acoes-aula-professor button {
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  .acoes-aula-professor__gravacao input[type="file"] {
+    font-size: 0.8rem;
+  }
+}

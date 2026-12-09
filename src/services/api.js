@@ -595,3 +595,147 @@ export function listarMatriculasAula(aulaId) {
     `/api/aulas/${encodeURIComponent(aulaId)}/matriculas`
   )
 }
+
+
+
+/* =====================================================
+   HU23 - HISTÓRICO DE AULAS ASSISTIDAS (ALUNO)
+===================================================== */
+
+export function consultarHistoricoAulasAluno() {
+  return requisicaoAutenticada('/api/alunos/meu-historico')
+}
+
+/* =====================================================
+   DOWNLOAD AUTENTICADO DE GRAVAÇÃO
+===================================================== */
+
+export async function baixarGravacaoAula(aulaId) {
+  const token = lerSessao()?.token
+
+  const resposta = await fetch(
+    `${API_URL}/api/aulas/${aulaId}/gravacao`,
+    {
+      headers: {
+        ...(token
+          ? { Authorization: `Bearer ${token}` }
+          : {}),
+      },
+    }
+  )
+
+  if (!resposta.ok) {
+    throw new ApiError(
+      resposta.status,
+      await lerMensagemDoServidor(resposta)
+    )
+  }
+
+  const arquivo = await resposta.blob()
+  const url = URL.createObjectURL(arquivo)
+
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `gravacao-aula-${aulaId}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+
+/* =====================================================
+   HU14 / HU15 / HU16 - INÍCIO DE AULA E GRAVAÇÃO
+===================================================== */
+
+/**
+ * Professor inicia uma aula online.
+ * O backend cria a sala virtual e envia o link
+ * para os alunos com matrícula aceita.
+ */
+export function iniciarAula(id) {
+  if (!id) {
+    throw new Error('Informe a aula que deseja iniciar.')
+  }
+
+  return requisicaoAutenticada(
+    `/api/aulas/${encodeURIComponent(id)}/iniciar`,
+    {
+      method: 'POST',
+    }
+  )
+}
+
+/**
+ * Gera um link individual para o usuário entrar na sala.
+ * O backend identifica se é professor ou aluno
+ * e valida a autorização antes de gerar o token Daily.
+ */
+export function entrarNaAula(id) {
+  if (!id) {
+    throw new Error('Informe a aula que deseja acessar.')
+  }
+
+  return requisicaoAutenticada(
+    `/api/aulas/${encodeURIComponent(id)}/entrar`,
+    {
+      method: 'POST',
+    }
+  )
+}
+
+/**
+ * Professor envia a gravação da aula.
+ * O backend armazena o vídeo no MinIO e envia
+ * o e-mail com o link aos alunos matriculados.
+ */
+export function enviarGravacaoAula(id, arquivo) {
+  if (!id || !arquivo) {
+    throw new Error('Selecione a aula e o vídeo da gravação.')
+  }
+
+  const tiposPermitidos = ['video/mp4', 'video/webm']
+
+  if (!tiposPermitidos.includes(arquivo.type)) {
+    throw new Error('Selecione um vídeo MP4 ou WebM.')
+  }
+
+  const limite = 500 * 1024 * 1024
+
+  if (arquivo.size > limite) {
+    throw new Error('O vídeo não pode ultrapassar 500 MB.')
+  }
+
+  const formData = new FormData()
+  formData.append('arquivo', arquivo)
+
+  return requisicaoAutenticada(
+    `/api/aulas/${encodeURIComponent(id)}/gravacao`,
+    {
+      method: 'POST',
+      body: formData,
+    }
+  )
+}
+
+
+
+/**
+ * Importa a gravação finalizada da Daily para o MinIO.
+ */
+export function sincronizarGravacaoDaily(aulaId) {
+
+  if (!aulaId) {
+    return Promise.reject(
+      new Error('Informe a aula para sincronizar a gravação.')
+    )
+  }
+
+  return requisicaoAutenticada(
+    `/api/aulas/${encodeURIComponent(aulaId)}/gravacao/sincronizar`,
+    {
+      method: 'POST',
+    }
+  )
+}

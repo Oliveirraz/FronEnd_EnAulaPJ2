@@ -15,7 +15,7 @@ const ABAS = [
   { para: 'dados', texto: 'Dados' },
   { para: 'buscar-aulas', texto: 'Buscar aulas' },
   { para: 'matriculas', texto: 'Minhas matrículas' },
-  { para: 'aulas', texto: 'Aulas' },
+  { para: 'historico', texto: 'Histórico' },
   { para: 'materiais', texto: 'Materiais' },
   { para: 'seguranca', texto: 'Segurança' },
 ]
@@ -84,6 +84,7 @@ export default function LayoutPerfilAluno() {
           <NavegacaoAbas
             rotulo="Seções do perfil"
             itens={ABAS}
+            className="abas--aluno"
           />
 
           <main>

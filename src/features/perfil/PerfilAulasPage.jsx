@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import {
@@ -54,7 +53,7 @@ const OPCOES_FORMATO = [
   { valor: 'GRUPO', texto: 'Em grupo' },
 ]
 
-const ITENS_POR_PAGINA = 8
+const ITENS_POR_PAGINA = 2
 
 function formatarData(data) {
   if (!data) return 'Data não informada'
@@ -95,13 +94,14 @@ export default function PerfilAulasPage() {
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
   const [aulaEmEdicao, setAulaEmEdicao] = useState(null)
+  const [formularioAberto, setFormularioAberto] = useState(false)
   const [excluindoId, setExcluindoId] = useState(null)
 
-  const [abaSelecionada, setAbaSelecionada] = useState('PROXIMAS')
   const [pesquisa, setPesquisa] = useState('')
   const [filtroModalidade, setFiltroModalidade] = useState('')
   const [filtroFormato, setFiltroFormato] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
+  const [paginaHistorico, setPaginaHistorico] = useState(1)
 
   const {
     register,
@@ -156,12 +156,14 @@ export default function PerfilAulasPage() {
 
   function cancelarEdicao() {
     setAulaEmEdicao(null)
+    setFormularioAberto(false)
     reset(VALORES_INICIAIS)
     setErro('')
     setSucesso('')
   }
 
   function iniciarEdicao(aula) {
+    setFormularioAberto(true)
     setErro('')
     setSucesso('')
     setAulaEmEdicao(aula)
@@ -206,6 +208,7 @@ export default function PerfilAulasPage() {
 
         setSucesso('Aula atualizada com sucesso.')
         setAulaEmEdicao(null)
+        setFormularioAberto(false)
       } else {
         await cadastrarAula(aula)
 
@@ -268,56 +271,39 @@ export default function PerfilAulasPage() {
     [aulasOrganizadas]
   )
 
-  const aulasDaAba = useMemo(() => {
-    if (abaSelecionada === 'PROXIMAS') return aulasProximas
-    if (abaSelecionada === 'ANTERIORES') return aulasAnteriores
-
-    return aulasOrganizadas
-  }, [abaSelecionada, aulasOrganizadas, aulasProximas, aulasAnteriores])
-
   const aulasFiltradas = useMemo(() => {
     const termo = pesquisa.trim().toLocaleLowerCase('pt-BR')
-
-    return aulasDaAba.filter((aula) => {
+    const filtrar = (lista) => lista.filter((aula) => {
       const nomeMateria = (aula.materiaNome || '').toLocaleLowerCase('pt-BR')
-
-      const correspondePesquisa =
-        !termo || nomeMateria.includes(termo)
-
-      const correspondeModalidade =
-        !filtroModalidade || aula.modalidade === filtroModalidade
-
-      const correspondeFormato =
-        !filtroFormato || aula.formato === filtroFormato
-
-      return (
-        correspondePesquisa &&
-        correspondeModalidade &&
-        correspondeFormato
-      )
+      return (!termo || nomeMateria.includes(termo)) &&
+        (!filtroModalidade || aula.modalidade === filtroModalidade) &&
+        (!filtroFormato || aula.formato === filtroFormato)
     })
-  }, [aulasDaAba, pesquisa, filtroModalidade, filtroFormato])
+    return { proximas: filtrar(aulasProximas), historico: filtrar(aulasAnteriores) }
+  }, [aulasProximas, aulasAnteriores, pesquisa, filtroModalidade, filtroFormato])
 
-  const totalPaginas = Math.max(
-    1,
-    Math.ceil(aulasFiltradas.length / ITENS_POR_PAGINA)
-  )
 
+  const totalPaginas = Math.max(1, Math.ceil(aulasFiltradas.proximas.length / ITENS_POR_PAGINA))
+  const totalPaginasHistorico = Math.max(1, Math.ceil(aulasFiltradas.historico.length / ITENS_POR_PAGINA))
   const aulasPaginadas = useMemo(() => {
     const inicio = (paginaAtual - 1) * ITENS_POR_PAGINA
-
-    return aulasFiltradas.slice(inicio, inicio + ITENS_POR_PAGINA)
-  }, [aulasFiltradas, paginaAtual])
+    return aulasFiltradas.proximas.slice(inicio, inicio + ITENS_POR_PAGINA)
+  }, [aulasFiltradas.proximas, paginaAtual])
+  const aulasHistoricoPaginadas = useMemo(() => {
+    const inicio = (paginaHistorico - 1) * ITENS_POR_PAGINA
+    return aulasFiltradas.historico.slice(inicio, inicio + ITENS_POR_PAGINA)
+  }, [aulasFiltradas.historico, paginaHistorico])
 
   useEffect(() => {
     setPaginaAtual(1)
-  }, [abaSelecionada, pesquisa, filtroModalidade, filtroFormato])
-
+    setPaginaHistorico(1)
+  }, [pesquisa, filtroModalidade, filtroFormato])
   useEffect(() => {
-    if (paginaAtual > totalPaginas) {
-      setPaginaAtual(totalPaginas)
-    }
+    if (paginaAtual > totalPaginas) setPaginaAtual(totalPaginas)
   }, [paginaAtual, totalPaginas])
+  useEffect(() => {
+    if (paginaHistorico > totalPaginasHistorico) setPaginaHistorico(totalPaginasHistorico)
+  }, [paginaHistorico, totalPaginasHistorico])
 
   function limparFiltros() {
     setPesquisa('')
@@ -344,462 +330,258 @@ export default function PerfilAulasPage() {
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
           {sucesso && <Aviso tipo="sucesso">{sucesso}</Aviso>}
 
-          <LocalizacaoProfessor />
+          <details className="perfil-aulas__painel-recolhivel perfil-aulas__painel-localizacao">
+            <summary>Configurar localização para aulas presenciais</summary>
+            <LocalizacaoProfessor />
+          </details>
 
-          <section
-            className="perfil-aulas__formulario"
-            aria-labelledby="titulo-formulario-aula"
+          <details
+            className="perfil-aulas__painel-recolhivel perfil-aulas__painel-formulario"
+            open={formularioAberto}
+            onToggle={(evento) => setFormularioAberto(evento.currentTarget.open)}
           >
-            <div className="perfil-aulas__cabecalho-formulario">
-              <h3 id="titulo-formulario-aula">
-                {aulaEmEdicao ? 'Atualizar aula' : 'Criar aula'}
-              </h3>
+            <summary>
+              {aulaEmEdicao ? 'Editar aula' : 'Criar / cadastrar nova aula'}
+            </summary>
 
-              {aulaEmEdicao && (
-                <button
-                  type="button"
-                  className="perfil-aulas__cancelar-edicao"
-                  onClick={cancelarEdicao}
-                >
-                  <IconX size="1rem" />
-                  Cancelar edição
-                </button>
-              )}
-            </div>
-
-            {materias.length === 0 && !carregandoDados && (
-              <Aviso tipo="info">
-                Cadastre pelo menos uma matéria na aba Matérias antes de criar
-                uma aula.
-              </Aviso>
-            )}
-
-            <form
-              className="perfil-aulas__campos"
-              onSubmit={handleSubmit(aoEnviar)}
-              noValidate
+            <section
+              className="perfil-aulas__formulario"
+              aria-labelledby="titulo-formulario-aula"
             >
-              <Select
-                rotulo="Matéria"
-                placeholder="Selecione uma matéria"
-                opcoes={materias.map((materia) => ({
-                  valor: String(materia.id),
-                  texto: materia.nome,
-                }))}
-                erro={errors.materiaId?.message}
-                disabled={
-                  carregandoDados || materias.length === 0 || isSubmitting
-                }
-                {...register('materiaId', {
-                  required: 'Selecione uma matéria.',
-                })}
-              />
-
-              <Input
-                rotulo="Data da aula"
-                type="date"
-                erro={errors.data?.message}
-                disabled={isSubmitting}
-                {...register('data', {
-                  required: 'Informe a data da aula.',
-                })}
-              />
-
-              <Input
-                rotulo="Horário"
-                type="time"
-                erro={errors.horario?.message}
-                disabled={isSubmitting}
-                {...register('horario', {
-                  required: 'Informe o horário da aula.',
-                })}
-              />
-
-              <Input
-                rotulo="Duração (em horas)"
-                type="number"
-                min="1"
-                step="1"
-                erro={errors.duracao?.message}
-                ajuda="A duração mínima permitida é de 1 hora."
-                disabled={isSubmitting}
-                {...register('duracao', {
-                  required: 'Informe a duração da aula.',
-                  valueAsNumber: true,
-                  min: {
-                    value: 1,
-                    message: 'A duração mínima da aula é de 1 hora.',
-                  },
-                  validate: (valor) =>
-                    Number.isInteger(valor) ||
-                    'Informe a duração em horas inteiras.',
-                })}
-              />
-
-              <Select
-                rotulo="Modalidade"
-                opcoes={OPCOES_MODALIDADE}
-                placeholder="Selecione a modalidade"
-                erro={errors.modalidade?.message}
-                disabled={isSubmitting}
-                {...register('modalidade', {
-                  required: 'Selecione a modalidade da aula.',
-                })}
-              />
-
-              <Select
-                rotulo="Formato da aula"
-                opcoes={OPCOES_FORMATO}
-                erro={errors.formato?.message}
-                disabled={isSubmitting}
-                {...registroFormato}
-                onChange={(evento) => {
-                  registroFormato.onChange(evento)
-                  aoAlterarFormato(evento)
-                }}
-              />
-
-              <Input
-                rotulo="Valor da hora-aula (R$)"
-                type="number"
-                min="0.01"
-                step="0.01"
-                placeholder="Ex.: 50,00"
-                erro={errors.valorAula?.message}
-                ajuda="Informe o valor por hora. O sistema validará o mínimo da sua titulação."
-                disabled={isSubmitting}
-                {...register('valorAula', {
-                  required: 'Informe o valor da hora-aula.',
-                  valueAsNumber: true,
-                  min: {
-                    value: 0.01,
-                    message: 'O valor deve ser maior que zero.',
-                  },
-                })}
-              />
-
-              <Input
-                rotulo="Quantidade de participantes"
-                type="number"
-                min={formatoSelecionado === 'GRUPO' ? '2' : '1'}
-                step="1"
-                erro={errors.quantidadeParticipantes?.message}
-                ajuda={
-                  formatoSelecionado === 'GRUPO'
-                    ? 'Aula em grupo precisa ter pelo menos 2 participantes.'
-                    : 'Aula individual deve ter exatamente 1 participante.'
-                }
-                readOnly={
-                  isSubmitting || formatoSelecionado === 'INDIVIDUAL'
-                }
-                {...register('quantidadeParticipantes', {
-                  required: 'Informe a quantidade de participantes.',
-                  valueAsNumber: true,
-                  min: {
-                    value: formatoSelecionado === 'GRUPO' ? 2 : 1,
-                    message:
-                      formatoSelecionado === 'GRUPO'
-                        ? 'A aula em grupo precisa de pelo menos 2 participantes.'
-                        : 'A aula individual deve ter 1 participante.',
-                  },
-                  validate: (valor) =>
-                    Number.isInteger(valor) ||
-                    'Informe um número inteiro de participantes.',
-                })}
-              />
-
-              <div className="perfil-aulas__acoes">
-                <Button
-                  type="submit"
-                  carregando={isSubmitting}
-                  disabled={carregandoDados || materias.length === 0}
-                >
-                  {aulaEmEdicao
-                    ? 'Salvar alterações'
-                    : 'Confirmar criação da aula'}
-                </Button>
+              <div className="perfil-aulas__cabecalho-formulario">
+                <h3 id="titulo-formulario-aula">
+                  {aulaEmEdicao ? 'Atualizar aula' : 'Criar aula'}
+                </h3>
 
                 {aulaEmEdicao && (
-                  <Button
-                    type="button"
-                    onClick={cancelarEdicao}
-                    disabled={isSubmitting}
-                  >
-                    Cancelar
-                  </Button>
-                )}
-              </div>
-            </form>
-          </section>
-
-          <section
-            className="perfil-aulas__listagem"
-            aria-labelledby="titulo-minhas-aulas"
-          >
-            <div className="perfil-aulas__cabecalho-lista">
-              <div>
-                <h3 id="titulo-minhas-aulas">Gerenciar minhas aulas</h3>
-                <p className="perfil-aulas__texto-apoio">
-                  Pesquise, filtre, edite ou exclua suas aulas.
-                </p>
-              </div>
-
-              {!carregandoDados && (
-                <span className="perfil-aulas__quantidade">
-                  {aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'}
-                </span>
-              )}
-            </div>
-
-            <div className="perfil-aulas__resumo">
-              <div className="perfil-aulas__indicador">
-                <span className="perfil-aulas__indicador-valor">
-                  {aulasProximas.length}
-                </span>
-                <span className="perfil-aulas__indicador-label">Próximas</span>
-              </div>
-
-              <div className="perfil-aulas__indicador">
-                <span className="perfil-aulas__indicador-valor">
-                  {aulasAnteriores.length}
-                </span>
-                <span className="perfil-aulas__indicador-label">Anteriores</span>
-              </div>
-
-              <div className="perfil-aulas__indicador">
-                <span className="perfil-aulas__indicador-valor">
-                  {aulas.length}
-                </span>
-                <span className="perfil-aulas__indicador-label">Total</span>
-              </div>
-            </div>
-
-            <div className="perfil-aulas__abas" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={abaSelecionada === 'PROXIMAS'}
-                className={abaSelecionada === 'PROXIMAS' ? 'ativo' : ''}
-                onClick={() => setAbaSelecionada('PROXIMAS')}
-              >
-                Próximas ({aulasProximas.length})
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={abaSelecionada === 'ANTERIORES'}
-                className={abaSelecionada === 'ANTERIORES' ? 'ativo' : ''}
-                onClick={() => setAbaSelecionada('ANTERIORES')}
-              >
-                Anteriores ({aulasAnteriores.length})
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={abaSelecionada === 'TODAS'}
-                className={abaSelecionada === 'TODAS' ? 'ativo' : ''}
-                onClick={() => setAbaSelecionada('TODAS')}
-              >
-                Todas ({aulas.length})
-              </button>
-            </div>
-
-            <div className="perfil-aulas__filtros">
-              <label className="perfil-aulas__pesquisa">
-                <IconSearch size="1.2rem" aria-hidden="true" />
-                <input
-                  type="search"
-                  value={pesquisa}
-                  onChange={(evento) => setPesquisa(evento.target.value)}
-                  placeholder="Pesquisar por matéria..."
-                  aria-label="Pesquisar aulas por matéria"
-                />
-              </label>
-
-              <label className="perfil-aulas__filtro">
-                <span>Modalidade</span>
-                <select
-                  value={filtroModalidade}
-                  onChange={(evento) => setFiltroModalidade(evento.target.value)}
-                >
-                  <option value="">Todas</option>
-                  <option value="ONLINE">Online</option>
-                  <option value="PRESENCIAL">Presencial</option>
-                </select>
-              </label>
-
-              <label className="perfil-aulas__filtro">
-                <span>Formato</span>
-                <select
-                  value={filtroFormato}
-                  onChange={(evento) => setFiltroFormato(event.target.value)}
-                >
-                  <option value="">Todos</option>
-                  <option value="INDIVIDUAL">Individual</option>
-                  <option value="GRUPO">Em grupo</option>
-                </select>
-              </label>
-
-              {existemFiltrosAtivos && (
-                <button
-                  type="button"
-                  className="perfil-aulas__limpar"
-                  onClick={limparFiltros}
-                >
-                  <IconX size="1rem" />
-                  Limpar filtros
-                </button>
-              )}
-            </div>
-
-            {carregandoDados && (
-              <p role="status">Carregando suas aulas...</p>
-            )}
-
-            {!carregandoDados && aulasFiltradas.length === 0 && (
-              <div className="perfil-aulas__vazio">
-                <IconSchool size="2rem" aria-hidden="true" />
-                <p>
-                  {aulas.length === 0
-                    ? 'Você ainda não criou nenhuma aula.'
-                    : 'Nenhuma aula encontrada com esses filtros.'}
-                </p>
-
-                {existemFiltrosAtivos && (
                   <button
                     type="button"
-                    className="perfil-aulas__limpar"
-                    onClick={limparFiltros}
+                    className="perfil-aulas__cancelar-edicao"
+                    onClick={cancelarEdicao}
                   >
-                    Limpar filtros
+                    <IconX size="1rem" />
+                    Cancelar edição
                   </button>
                 )}
               </div>
-            )}
 
-            {!carregandoDados && aulasFiltradas.length > 0 && (
-              <>
-                <div className="perfil-aulas__resultado">
-                  Exibindo{' '}
-                  {(paginaAtual - 1) * ITENS_POR_PAGINA + 1} a{' '}
-                  {Math.min(
-                    paginaAtual * ITENS_POR_PAGINA,
-                    aulasFiltradas.length
-                  )}{' '}
-                  de {aulasFiltradas.length} aulas
-                </div>
+              {materias.length === 0 && !carregandoDados && (
+                <Aviso tipo="info">
+                  Cadastre pelo menos uma matéria na aba Matérias antes de criar
+                  uma aula.
+                </Aviso>
+              )}
 
-                <ul className="perfil-aulas__lista">
-                  {aulasPaginadas.map((aula) => (
-                    <li className="perfil-aulas__item" key={aula.id}>
-                      <div className="perfil-aulas__item-cabecalho">
-                        <div className="perfil-aulas__informacoes">
-                          <h4>
-                            {aula.materiaNome ||
-                              'Aula sem matéria identificada'}
-                          </h4>
-                        </div>
+              <form
+                className="perfil-aulas__campos"
+                onSubmit={handleSubmit(aoEnviar)}
+                noValidate
+              >
+                <Select
+                  rotulo="Matéria"
+                  placeholder="Selecione uma matéria"
+                  opcoes={materias.map((materia) => ({
+                    valor: String(materia.id),
+                    texto: materia.nome,
+                  }))}
+                  erro={errors.materiaId?.message}
+                  disabled={
+                    carregandoDados || materias.length === 0 || isSubmitting
+                  }
+                  {...register('materiaId', {
+                    required: 'Selecione uma matéria.',
+                  })}
+                />
 
-                        <span
-                          className={`perfil-aulas__status ${
-                            aulaAindaVaiAcontecer(aula)
-                              ? 'perfil-aulas__status--futura'
-                              : 'perfil-aulas__status--anterior'
-                          }`}
-                        >
-                          {aulaAindaVaiAcontecer(aula)
-                            ? 'Próxima'
-                            : 'Data passada'}
-                        </span>
-                      </div>
+                <Input
+                  rotulo="Data da aula"
+                  type="date"
+                  erro={errors.data?.message}
+                  disabled={isSubmitting}
+                  {...register('data', {
+                    required: 'Informe a data da aula.',
+                  })}
+                />
 
-                      <div className="perfil-aulas__detalhes">
-                        <p>
-                          <IconCalendarEvent size="1rem" aria-hidden="true" />
-                          {formatarData(aula.data)}
-                        </p>
+                <Input
+                  rotulo="Horário"
+                  type="time"
+                  erro={errors.horario?.message}
+                  disabled={isSubmitting}
+                  {...register('horario', {
+                    required: 'Informe o horário da aula.',
+                  })}
+                />
 
-                        <p>
-                          <IconClock size="1rem" aria-hidden="true" />
-                          {formatarHorario(aula.horario)} · {aula.duracao}{' '}
-                          {aula.duracao === 1 ? 'hora' : 'horas'}
-                        </p>
-                      </div>
+                <Input
+                  rotulo="Duração (em horas)"
+                  type="number"
+                  min="1"
+                  step="1"
+                  erro={errors.duracao?.message}
+                  ajuda="A duração mínima permitida é de 1 hora."
+                  disabled={isSubmitting}
+                  {...register('duracao', {
+                    required: 'Informe a duração da aula.',
+                    valueAsNumber: true,
+                    min: {
+                      value: 1,
+                      message: 'A duração mínima da aula é de 1 hora.',
+                    },
+                    validate: (valor) =>
+                      Number.isInteger(valor) ||
+                      'Informe a duração em horas inteiras.',
+                  })}
+                />
 
-                      <p className="perfil-aulas__modalidade">
-                        {aula.modalidade === 'ONLINE' ? 'Online' : 'Presencial'}
-                        {' · '}
-                        {aula.formato === 'GRUPO' ? 'Em grupo' : 'Individual'}
-                        {' · '}
-                        {formatarMoeda(aula.valorAula)} por hora-aula
-                      </p>
+                <Select
+                  rotulo="Modalidade"
+                  opcoes={OPCOES_MODALIDADE}
+                  placeholder="Selecione a modalidade"
+                  erro={errors.modalidade?.message}
+                  disabled={isSubmitting}
+                  {...register('modalidade', {
+                    required: 'Selecione a modalidade da aula.',
+                  })}
+                />
 
-                      {/* HU14, HU15 e HU16 - Início da aula e gravação */}
-                      <AcoesAulaProfessor
-                        aula={aula}
-                        onAtualizar={carregarDados}
-                      />
+                <Select
+                  rotulo="Formato da aula"
+                  opcoes={OPCOES_FORMATO}
+                  erro={errors.formato?.message}
+                  disabled={isSubmitting}
+                  {...registroFormato}
+                  onChange={(evento) => {
+                    registroFormato.onChange(evento)
+                    aoAlterarFormato(evento)
+                  }}
+                />
 
-                      <div className="perfil-aulas__acoes-item">
-                        <button
-                          type="button"
-                          className="perfil-aulas__botao-editar"
-                          onClick={() => iniciarEdicao(aula)}
-                          disabled={excluindoId === aula.id}
-                        >
-                          <IconEdit size="1rem" />
-                          Editar
-                        </button>
+                <Input
+                  rotulo="Valor da hora-aula (R$)"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Ex.: 50,00"
+                  erro={errors.valorAula?.message}
+                  ajuda="Informe o valor por hora. O sistema validará o mínimo da sua titulação."
+                  disabled={isSubmitting}
+                  {...register('valorAula', {
+                    required: 'Informe o valor da hora-aula.',
+                    valueAsNumber: true,
+                    min: {
+                      value: 0.01,
+                      message: 'O valor deve ser maior que zero.',
+                    },
+                  })}
+                />
 
-                        <button
-                          type="button"
-                          className="perfil-aulas__botao-excluir"
-                          onClick={() => aoExcluir(aula)}
-                          disabled={excluindoId === aula.id}
-                        >
-                          <IconTrash size="1rem" />
-                          {excluindoId === aula.id
-                            ? 'Excluindo...'
-                            : 'Excluir'}
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <Input
+                  rotulo="Quantidade de participantes"
+                  type="number"
+                  min={formatoSelecionado === 'GRUPO' ? '2' : '1'}
+                  step="1"
+                  erro={errors.quantidadeParticipantes?.message}
+                  ajuda={
+                    formatoSelecionado === 'GRUPO'
+                      ? 'Aula em grupo precisa ter pelo menos 2 participantes.'
+                      : 'Aula individual deve ter exatamente 1 participante.'
+                  }
+                  readOnly={
+                    isSubmitting || formatoSelecionado === 'INDIVIDUAL'
+                  }
+                  {...register('quantidadeParticipantes', {
+                    required: 'Informe a quantidade de participantes.',
+                    valueAsNumber: true,
+                    min: {
+                      value: formatoSelecionado === 'GRUPO' ? 2 : 1,
+                      message:
+                        formatoSelecionado === 'GRUPO'
+                          ? 'A aula em grupo precisa de pelo menos 2 participantes.'
+                          : 'A aula individual deve ter 1 participante.',
+                    },
+                    validate: (valor) =>
+                      Number.isInteger(valor) ||
+                      'Informe um número inteiro de participantes.',
+                  })}
+                />
 
-                {totalPaginas > 1 && (
-                  <nav
-                    className="perfil-aulas__paginacao"
-                    aria-label="Paginação das aulas"
+                <div className="perfil-aulas__acoes">
+                  <Button
+                    type="submit"
+                    carregando={isSubmitting}
+                    disabled={carregandoDados || materias.length === 0}
                   >
-                    <button
-                      type="button"
-                      aria-label="Página anterior"
-                      disabled={paginaAtual === 1}
-                      onClick={() => setPaginaAtual((pagina) => pagina - 1)}
-                    >
-                      <IconChevronLeft size="1.1rem" />
-                    </button>
+                    {aulaEmEdicao
+                      ? 'Salvar alterações'
+                      : 'Confirmar criação da aula'}
+                  </Button>
 
-                    <span>
-                      Página {paginaAtual} de {totalPaginas}
-                    </span>
-
-                    <button
+                  {aulaEmEdicao && (
+                    <Button
                       type="button"
-                      aria-label="Próxima página"
-                      disabled={paginaAtual === totalPaginas}
-                     onClick={() => setPaginaAtual((pagina) => pagina + 1)}
+                      onClick={cancelarEdicao}
+                      disabled={isSubmitting}
                     >
-                      <IconChevronRight size="1.1rem" />
-                    </button>
-                  </nav>
-                )}
-              </>
-            )}
-          </section>
+                      Cancelar
+                    </Button>
+                  )}
+                </div>
+              </form>
+            </section>
+          </details>
+
+          <details className="perfil-aulas__painel-recolhivel perfil-aulas__painel-gerenciamento">
+            <summary>
+              <span className="perfil-aulas__summary-titulo">
+                <span className="perfil-aulas__icone-titulo perfil-aulas__icone-titulo--agenda"><IconCalendarEvent size="1.25rem" /></span>
+                <span><strong>Gerenciar minhas aulas</strong><small>Agenda organizada e histórico</small></span>
+              </span>
+            </summary>
+            <section className="perfil-aulas__listagem" aria-labelledby="titulo-minhas-aulas">
+              <div className="perfil-aulas__cabecalho-lista">
+                <div><h3 id="titulo-minhas-aulas">Agenda de aulas</h3><p className="perfil-aulas__texto-apoio">Próximas aulas em ordem cronológica, duas por página.</p></div>
+                {!carregandoDados && <span className="perfil-aulas__quantidade">{aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'}</span>}
+              </div>
+              <div className="perfil-aulas__resumo">
+                <div className="perfil-aulas__indicador perfil-aulas__indicador--agenda"><span className="perfil-aulas__indicador-icone"><IconCalendarEvent size="1.2rem" /></span><span className="perfil-aulas__indicador-valor">{aulasProximas.length}</span><span className="perfil-aulas__indicador-label">Próximas</span></div>
+                <div className="perfil-aulas__indicador perfil-aulas__indicador--historico"><span className="perfil-aulas__indicador-icone"><IconClock size="1.2rem" /></span><span className="perfil-aulas__indicador-valor">{aulasAnteriores.length}</span><span className="perfil-aulas__indicador-label">Histórico</span></div>
+                <div className="perfil-aulas__indicador perfil-aulas__indicador--total"><span className="perfil-aulas__indicador-icone"><IconSchool size="1.2rem" /></span><span className="perfil-aulas__indicador-valor">{aulas.length}</span><span className="perfil-aulas__indicador-label">Total</span></div>
+              </div>
+              <div className="perfil-aulas__filtros">
+                <label className="perfil-aulas__pesquisa"><IconSearch size="1.2rem" /><input type="search" value={pesquisa} onChange={(evento) => setPesquisa(evento.target.value)} placeholder="Pesquisar por matéria..." aria-label="Pesquisar aulas por matéria" /></label>
+                <label className="perfil-aulas__filtro"><span>Modalidade</span><select value={filtroModalidade} onChange={(evento) => setFiltroModalidade(evento.target.value)}><option value="">Todas</option><option value="ONLINE">Online</option><option value="PRESENCIAL">Presencial</option></select></label>
+                <label className="perfil-aulas__filtro"><span>Formato</span><select value={filtroFormato} onChange={(evento) => setFiltroFormato(evento.target.value)}><option value="">Todos</option><option value="INDIVIDUAL">Individual</option><option value="GRUPO">Em grupo</option></select></label>
+                {existemFiltrosAtivos && <button type="button" className="perfil-aulas__limpar" onClick={limparFiltros}><IconX size="1rem" />Limpar filtros</button>}
+              </div>
+              {carregandoDados && <p role="status">Carregando suas aulas...</p>}
+              {!carregandoDados && aulasFiltradas.proximas.length === 0 && <div className="perfil-aulas__vazio"><IconSchool size="2rem" /><p>{aulas.length === 0 ? 'Você ainda não criou nenhuma aula.' : 'Nenhuma próxima aula encontrada com esses filtros.'}</p></div>}
+              {!carregandoDados && aulasFiltradas.proximas.length > 0 && <>
+                <div className="perfil-aulas__resultado">Exibindo {(paginaAtual - 1) * 2 + 1} a {Math.min(paginaAtual * 2, aulasFiltradas.proximas.length)} de {aulasFiltradas.proximas.length} próximas aulas</div>
+                <ul className="perfil-aulas__lista">{aulasPaginadas.map((aula) => <li className="perfil-aulas__item" key={aula.id}>
+                  <div className="perfil-aulas__item-cabecalho"><div className="perfil-aulas__informacoes"><h4>{aula.materiaNome || 'Aula sem matéria identificada'}</h4></div><span className="perfil-aulas__status perfil-aulas__status--futura">Próxima</span></div>
+                  <div className="perfil-aulas__detalhes"><p><IconCalendarEvent size="1rem" />{formatarData(aula.data)}</p><p><IconClock size="1rem" />{formatarHorario(aula.horario)} · {aula.duracao} {aula.duracao === 1 ? 'hora' : 'horas'}</p></div>
+                  <p className="perfil-aulas__modalidade">{aula.modalidade === 'ONLINE' ? 'Online' : 'Presencial'} · {aula.formato === 'GRUPO' ? 'Em grupo' : 'Individual'} · {formatarMoeda(aula.valorAula)} por hora-aula</p>
+                  <AcoesAulaProfessor aula={aula} onAtualizar={carregarDados} />
+                  <div className="perfil-aulas__acoes-item"><button type="button" className="perfil-aulas__botao-editar" onClick={() => iniciarEdicao(aula)} disabled={excluindoId === aula.id}><IconEdit size="1rem" />Editar</button><button type="button" className="perfil-aulas__botao-excluir" onClick={() => aoExcluir(aula)} disabled={excluindoId === aula.id}><IconTrash size="1rem" />{excluindoId === aula.id ? 'Excluindo...' : 'Excluir'}</button></div>
+                </li>)}</ul>
+                {totalPaginas > 1 && <nav className="perfil-aulas__paginacao" aria-label="Paginação das próximas aulas"><button type="button" aria-label="Página anterior" disabled={paginaAtual === 1} onClick={() => setPaginaAtual((p) => p - 1)}><IconChevronLeft size="1.1rem" /></button><span>Página {paginaAtual} de {totalPaginas}</span><button type="button" aria-label="Próxima página" disabled={paginaAtual === totalPaginas} onClick={() => setPaginaAtual((p) => p + 1)}><IconChevronRight size="1.1rem" /></button></nav>}
+              </>}
+              <details className="perfil-aulas__historico"><summary><span className="perfil-aulas__icone-titulo perfil-aulas__icone-titulo--historico"><IconClock size="1.2rem" /></span><span><strong>Histórico de aulas</strong><small>{aulasAnteriores.length} aulas anteriores · recolhido por padrão</small></span></summary>
+                {!carregandoDados && aulasFiltradas.historico.length === 0 && <p className="perfil-aulas__historico-vazio">Nenhuma aula no histórico.</p>}
+                {!carregandoDados && aulasFiltradas.historico.length > 0 && <>
+                  <div className="perfil-aulas__resultado">Exibindo {(paginaHistorico - 1) * 2 + 1} a {Math.min(paginaHistorico * 2, aulasFiltradas.historico.length)} de {aulasFiltradas.historico.length} aulas anteriores</div>
+                  <ul className="perfil-aulas__lista">{aulasHistoricoPaginadas.map((aula) => <li className="perfil-aulas__item perfil-aulas__item--historico" key={aula.id}>
+                    <div className="perfil-aulas__item-cabecalho"><div className="perfil-aulas__informacoes"><h4>{aula.materiaNome || 'Aula sem matéria identificada'}</h4></div><span className="perfil-aulas__status perfil-aulas__status--anterior">Data passada</span></div>
+                    <div className="perfil-aulas__detalhes"><p><IconCalendarEvent size="1rem" />{formatarData(aula.data)}</p><p><IconClock size="1rem" />{formatarHorario(aula.horario)} · {aula.duracao} {aula.duracao === 1 ? 'hora' : 'horas'}</p></div>
+                    <p className="perfil-aulas__modalidade">{aula.modalidade === 'ONLINE' ? 'Online' : 'Presencial'} · {aula.formato === 'GRUPO' ? 'Em grupo' : 'Individual'} · {formatarMoeda(aula.valorAula)} por hora-aula</p><AcoesAulaProfessor aula={aula} onAtualizar={carregarDados} />
+                    <div className="perfil-aulas__acoes-item"><button type="button" className="perfil-aulas__botao-editar" onClick={() => iniciarEdicao(aula)} disabled={excluindoId === aula.id}><IconEdit size="1rem" />Editar</button><button type="button" className="perfil-aulas__botao-excluir" onClick={() => aoExcluir(aula)} disabled={excluindoId === aula.id}><IconTrash size="1rem" />{excluindoId === aula.id ? 'Excluindo...' : 'Excluir'}</button></div>
+                  </li>)}</ul>
+                  {totalPaginasHistorico > 1 && <nav className="perfil-aulas__paginacao" aria-label="Paginação do histórico"><button type="button" aria-label="Página anterior do histórico" disabled={paginaHistorico === 1} onClick={() => setPaginaHistorico((p) => p - 1)}><IconChevronLeft size="1.1rem" /></button><span>Página {paginaHistorico} de {totalPaginasHistorico}</span><button type="button" aria-label="Próxima página do histórico" disabled={paginaHistorico === totalPaginasHistorico} onClick={() => setPaginaHistorico((p) => p + 1)}><IconChevronRight size="1.1rem" /></button></nav>}
+                </>}
+              </details>
+            </section>
+          </details>
         </div>
       </CartaoSecao>
     </>

@@ -1,11 +1,12 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   IconVideo,
   IconUpload,
   IconExternalLink,
   IconCheck,
+  IconCloudDownload,
 } from '@tabler/icons-react'
 
 import Button from '../../components/ui/Button.jsx'
@@ -15,6 +16,7 @@ import {
   iniciarAula,
   entrarNaAula,
   enviarGravacaoAula,
+  sincronizarGravacaoDaily,
 } from '../../services/api.js'
 
 import './AcoesAulaProfessor.css'
@@ -28,6 +30,7 @@ export default function AcoesAulaProfessor({
   const [iniciando, setIniciando] = useState(false)
   const [entrando, setEntrando] = useState(false)
   const [enviando, setEnviando] = useState(false)
+  const [sincronizando, setSincronizando] = useState(false)
 
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
@@ -36,12 +39,20 @@ export default function AcoesAulaProfessor({
   const [arquivo, setArquivo] = useState(null)
 
   const aulaOnline = aula.modalidade === 'ONLINE'
+  const salaCriada = Boolean(aula.salaUrl || salaUrl)
 
-  /**
-   * Solicita ao backend um link individual com token.
-   * A janela é aberta imediatamente para evitar bloqueio
-   * de pop-up causado pela requisição assíncrona.
-   */
+  useEffect(() => {
+    if (aula.salaUrl) {
+      setSalaUrl(aula.salaUrl)
+    }
+  }, [aula.salaUrl])
+
+  async function atualizarDados() {
+    if (onAtualizar) {
+      await onAtualizar()
+    }
+  }
+
   async function abrirSala() {
     const janela = window.open('about:blank', '_blank')
 
@@ -53,7 +64,6 @@ export default function AcoesAulaProfessor({
 
     try {
       const resposta = await entrarNaAula(aula.id)
-
       const link = resposta?.url
 
       if (!link) {
@@ -71,10 +81,6 @@ export default function AcoesAulaProfessor({
     }
   }
 
-  /**
-   * Inicia a aula e depois solicita o token
-   * de proprietário para o professor entrar.
-   */
   async function aoIniciarAula() {
     setErro('')
     setSucesso('')
@@ -91,8 +97,12 @@ export default function AcoesAulaProfessor({
     try {
       await iniciarAula(aula.id)
 
-      if (onAtualizar) {
-        await onAtualizar()
+      setSalaUrl('CRIADA')
+
+      try {
+        await atualizarDados()
+      } catch {
+        // A atualização da tela não deve impedir o acesso à sala.
       }
 
       await abrirSala()
@@ -100,8 +110,6 @@ export default function AcoesAulaProfessor({
       setSucesso(
         'Aula iniciada! Você entrou na sala como professor.'
       )
-
-      setSalaUrl(aula.salaUrl || 'CRIADA')
     } catch (error) {
       setErro(
         error.message || 'Não foi possível iniciar ou acessar a aula.'
@@ -111,10 +119,6 @@ export default function AcoesAulaProfessor({
     }
   }
 
-  /**
-   * Entra em uma sala que já foi criada.
-   * O backend gera um novo token para o professor.
-   */
   async function aoEntrarNaSala() {
     setErro('')
     setSucesso('')
@@ -130,6 +134,29 @@ export default function AcoesAulaProfessor({
       )
     } finally {
       setEntrando(false)
+    }
+  }
+
+  async function aoSincronizarGravacao() {
+    setErro('')
+    setSucesso('')
+    setSincronizando(true)
+
+    try {
+      await sincronizarGravacaoDaily(aula.id)
+
+      setSucesso(
+        'Gravação importada com sucesso! O vídeo foi armazenado no MinIO e já pode ser acessado pelos alunos.'
+      )
+
+      await atualizarDados()
+    } catch (error) {
+      setErro(
+        error.message ||
+          'Não foi possível importar a gravação. Verifique se o Daily já terminou de processar o vídeo e tente novamente.'
+      )
+    } finally {
+      setSincronizando(false)
     }
   }
 
@@ -185,7 +212,7 @@ export default function AcoesAulaProfessor({
       await enviarGravacaoAula(aula.id, arquivo)
 
       setSucesso(
-        'Gravação enviada com sucesso! Os alunos receberão o link por e-mail.'
+        'Gravação enviada ao MinIO com sucesso. O sistema realizou a solicitação de notificação aos alunos.'
       )
 
       setArquivo(null)
@@ -198,9 +225,7 @@ export default function AcoesAulaProfessor({
         input.value = ''
       }
 
-      if (onAtualizar) {
-        await onAtualizar()
-      }
+      await atualizarDados()
     } catch (error) {
       setErro(
         error.message || 'Não foi possível enviar a gravação.'
@@ -228,10 +253,10 @@ export default function AcoesAulaProfessor({
       {aulaOnline && (
         <div className="acoes-aula-professor__sala">
 
-          {!salaUrl && !aula.salaUrl ? (
+          {!salaCriada ? (
             <Button
               onClick={aoIniciarAula}
-              disabled={iniciando || entrando}
+              disabled={iniciando || entrando || sincronizando}
             >
               <IconVideo size={18} />
 
@@ -254,6 +279,23 @@ export default function AcoesAulaProfessor({
             </Button>
           )}
 
+          {salaCriada && (
+            <Button
+              onClick={aoSincronizarGravacao}
+              disabled={
+                sincronizando ||
+                enviando ||
+                iniciando
+              }
+            >
+              <IconCloudDownload size={18} />
+
+              {sincronizando
+                ? 'Importando gravação...'
+                : 'Importar gravação do Daily'}
+            </Button>
+          )}
+
         </div>
       )}
 
@@ -264,7 +306,7 @@ export default function AcoesAulaProfessor({
           htmlFor={`gravacao-aula-${aula.id}`}
         >
           <IconUpload size={18} />
-          Enviar gravação da aula
+          Enviar gravação manualmente
         </label>
 
         <input
@@ -272,20 +314,19 @@ export default function AcoesAulaProfessor({
           type="file"
           accept="video/mp4,video/webm"
           onChange={aoSelecionarArquivo}
-          disabled={enviando}
+          disabled={enviando || sincronizando}
         />
 
         {arquivo && (
           <div className="acoes-aula-professor__arquivo">
             <IconCheck size={18} />
-
             <span>{arquivo.name}</span>
           </div>
         )}
 
         <Button
           onClick={aoEnviarGravacao}
-          disabled={!arquivo || enviando}
+          disabled={!arquivo || enviando || sincronizando}
         >
           <IconUpload size={18} />
 
